@@ -40,9 +40,9 @@ public static partial class IV
 
         EnsureIsGreaterThanOrEqualTo(nameof(minimumCount), minimumCount, 0, $"The minimum count of '{minimumCount}' is less than 0 and invalid.");
 
-        EnsureNotNull(parameterName, parameterValue, message);
+        var notNullValue = EnsureNotNull(parameterName, parameterValue, message);
 
-        if (!HasMinimumCount(parameterValue, minimumCount))
+        if (!HasMinimumCount(notNullValue, minimumCount))
         {
             throw new ArgumentException(ErrorMessageBuilder.CreateErrorMessage($"A minimum of '{minimumCount}' elements must be present in the collection.", message), parameterName);
         }
