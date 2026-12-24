@@ -101,4 +101,80 @@ public class EnumerableValidatorsTests
     {
         IV.EnsureNotNullOrEmpty(ParameterName, ParameterValue);
     }
+
+    [Fact]
+    public void EnsureHasMinimumCount_OnlyEnumeratesRequiredElements()
+    {
+        var enumerated = 0;
+        IEnumerable<int> Unbounded()
+        {
+            while (true)
+            {
+                enumerated++;
+                yield return enumerated;
+            }
+        }
+
+        IV.EnsureHasMinimumCount(ParameterName, Unbounded(), MinimumCount);
+
+        Assert.Equal(MinimumCount, enumerated);
+    }
+
+    [Fact]
+    public void EnsureHasMinimumCount_DoesNotEnumerateWhenMinimumCountIsZero()
+    {
+        var enumerated = 0;
+        IEnumerable<int> Unbounded()
+        {
+            while (true)
+            {
+                enumerated++;
+                yield return enumerated;
+            }
+        }
+
+        IV.EnsureHasMinimumCount(ParameterName, Unbounded(), 0);
+
+        Assert.Equal(0, enumerated);
+    }
+
+    [Fact]
+    public void EnsureHasMinimumCount_ThrowsForLazySequencesWithNotEnoughElements()
+    {
+        IEnumerable<int> TwoElements()
+        {
+            yield return 1;
+            yield return 2;
+        }
+
+        var exception = Assert.ThrowsAny<ArgumentException>(() => IV.EnsureHasMinimumCount(ParameterName, TwoElements(), MinimumCount));
+        Assert.Equal(ParameterName, exception.ParamName);
+    }
+
+    [Fact]
+    public void EnsureHasMinimumCount_SupportsReadOnlyCollections()
+    {
+        IEnumerable<int> queue = new Queue<int>(new[] { 1, 2, 3 });
+
+        IV.EnsureHasMinimumCount(ParameterName, queue, MinimumCount);
+        Assert.ThrowsAny<ArgumentException>(() => IV.EnsureHasMinimumCount(ParameterName, queue, MinimumCount + 1));
+    }
+
+    [Fact]
+    public void EnsureNotNullOrEmpty_OnlyEnumeratesFirstElement()
+    {
+        var enumerated = 0;
+        IEnumerable<int> Unbounded()
+        {
+            while (true)
+            {
+                enumerated++;
+                yield return enumerated;
+            }
+        }
+
+        IV.EnsureNotNullOrEmpty(ParameterName, Unbounded());
+
+        Assert.Equal(1, enumerated);
+    }
 }

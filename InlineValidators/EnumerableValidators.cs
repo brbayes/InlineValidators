@@ -9,6 +9,10 @@ public static partial class IV
     /// <summary>
     /// Checks the provided <see cref="IEnumerable{T}"/> parameter to make sure that it is not null and is not empty.
     /// </summary>
+    /// <remarks>
+    /// At most one element is enumerated. Lazily evaluated sequences may produce different
+    /// elements when they are enumerated again after validation, so materialize them (for example with <c>ToList()</c>) before validating.
+    /// </remarks>
     /// <typeparam name="T">The type of element used in the <see cref="IEnumerable{T}"/>.</typeparam>
     /// <param name="parameterName">The name of the parameter that is being checked.</param>
     /// <param name="parameterValue">The value of the parameter that is being checked.</param>
@@ -20,6 +24,10 @@ public static partial class IV
     /// <summary>
     /// Checks the provided <see cref="IEnumerable{T}"/> parameter to make sure that it is not null and has a sufficient number of elements.
     /// </summary>
+    /// <remarks>
+    /// At most <paramref name="minimumCount"/> elements are enumerated. Lazily evaluated sequences may produce different
+    /// elements when they are enumerated again after validation, so materialize them (for example with <c>ToList()</c>) before validating.
+    /// </remarks>
     /// <typeparam name="T">The type of element used in the <see cref="IEnumerable{T}"/>.</typeparam>
     /// <param name="parameterName">The name of the parameter that is being checked.</param>
     /// <param name="parameterValue">The value of the parameter that is being checked.</param>
@@ -34,9 +42,27 @@ public static partial class IV
 
         EnsureNotNull(parameterName, parameterValue, message);
 
-        if (parameterValue.Count() < minimumCount)
+        if (!HasMinimumCount(parameterValue, minimumCount))
         {
             throw new ArgumentException(ErrorMessageBuilder.CreateErrorMessage($"A minimum of '{minimumCount}' elements must be present in the collection.", message), parameterName);
         }
+    }
+
+    private static bool HasMinimumCount<T>(IEnumerable<T> values, int minimumCount)
+    {
+        // Collections that already know their size can be checked without enumerating them.
+        if (values is ICollection<T> collection)
+        {
+            return collection.Count >= minimumCount;
+        }
+
+        if (values is IReadOnlyCollection<T> readOnlyCollection)
+        {
+            return readOnlyCollection.Count >= minimumCount;
+        }
+
+        // Only enumerate as many elements as are needed to satisfy the minimum, so that large or
+        // unbounded sequences are not fully enumerated.
+        return values.Take(minimumCount).Count() >= minimumCount;
     }
 }
